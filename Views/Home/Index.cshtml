@@ -1,0 +1,169 @@
+﻿@model HomePageViewModel
+
+@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<section class="hero-section" id="hero">
+    <div class="container app-shell">
+        <div class="hero-grid">
+            <div class="hero-copy">
+                <span class="eyebrow">BIST 50 izleme alani</span>
+                <h1>BIST 50 hisselerini izle, karsilastir ve karar senaryonu grafikten kur.</h1>
+                <p>
+                    SimuVest'in amaci; BIST 50 icindeki hisseleri tek listede taramak, detay ekraninda fiyat davranisini okumak ve gercek para kullanmadan kendi portfoy karar mantigini test etmektir.
+                </p>
+                <div class="hero-actions">
+                    <a class="btn btn-success btn-lg" asp-controller="Stocks" asp-action="Index">Hisseleri Incele</a>
+                    <a class="btn btn-outline-dark btn-lg" href="#purpose">Nasil Calisir</a>
+                </div>
+                <div class="hero-pill-row">
+                    <span>Uygulamanin odagi</span>
+                    <strong>BIST 50 tarama ve karar simulasyonu</strong>
+                    <small>Liste, detay grafik ve piyasa ozeti ayni akis uzerinden calisir</small>
+                </div>
+            </div>
+
+            <div class="hero-panel">
+                <div class="hero-panel__header">
+                    <div>
+                        <span class="mini-label">Piyasa Panosu</span>
+                        <strong>Bugunun ozet akisi</strong>
+                    </div>
+                    <span class="badge-soft @(Model.IsLiveData ? "badge-soft--live" : string.Empty)">@Model.DataSourceLabel</span>
+                </div>
+
+                <div class="ticker-list">
+                    @foreach (var stock in Model.FeaturedStocks.Take(4))
+                    {
+                        <article class="ticker-card">
+                            <div>
+                                <strong>@stock.Code</strong>
+                                <span>@stock.Name</span>
+                            </div>
+                            <div class="ticker-card__meta">
+                                <strong>@stock.Price.ToString("N2") TL</strong>
+                                <span class="@(stock.WeeklyChange >= 0 ? "trend-up" : "trend-down")">
+                                    @(stock.WeeklyChange >= 0 ? "+" : string.Empty)@stock.WeeklyChange.ToString("N2")%
+                                </span>
+                            </div>
+                        </article>
+                    }
+                </div>
+
+                <div class="hero-panel__footer">
+                    <div>
+                        <span>En hacimli</span>
+                        <strong>@Model.FeaturedStocks.First().Code</strong>
+                    </div>
+                    <div>
+                        <span>Takip hissesi</span>
+                        <strong>@Model.FeaturedStocks.Count+</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="highlights-section" id="highlights">
+    <div class="container app-shell">
+        <div class="section-heading">
+            <span class="eyebrow">Temel ekranlar</span>
+            <h2>SimuVest ile neyi, nereden yonetirsin?</h2>
+        </div>
+        <div class="highlights-grid">
+            @foreach (var highlight in Model.MarketHighlights)
+            {
+                <article class="highlight-card">
+                    <span>@highlight.Title</span>
+                    <strong>@highlight.Value</strong>
+                    <p>@highlight.Description</p>
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<section class="market-section" id="market">
+    <div class="container app-shell market-grid">
+        <div class="market-board">
+            <div class="section-heading compact">
+                <span class="eyebrow">Piyasa listesi</span>
+                <h2>On plana cikan hisseler</h2>
+            </div>
+
+            <div class="market-table-wrap">
+                <table class="market-table">
+                    <thead>
+                        <tr>
+                            <th>Kod</th>
+                            <th>Sirket</th>
+                            <th>Fiyat</th>
+                            <th>Haftalik</th>
+                            <th>Hacim</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var stock in Model.FeaturedStocks)
+                        {
+                            <tr>
+                                <td><strong>@stock.Code</strong></td>
+                                <td>@stock.Name</td>
+                                <td>@stock.Price.ToString("N2") TL</td>
+                                <td class="@(stock.WeeklyChange >= 0 ? "trend-up" : "trend-down")">
+                                    @(stock.WeeklyChange >= 0 ? "+" : string.Empty)@stock.WeeklyChange.ToString("N2")%
+                                </td>
+                                <td>@((stock.Volume / 1000000m).ToString("N2")) Mn TL</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <aside class="market-side-panels">
+            <div class="mini-board">
+                <span class="mini-label">Yukselenler</span>
+                @foreach (var stock in Model.TopGainers)
+                {
+                    <div class="mini-stock-row">
+                        <div>
+                            <strong>@stock.Code</strong>
+                            <span>@stock.Name</span>
+                        </div>
+                        <div class="trend-up">+@stock.WeeklyChange.ToString("N2")%</div>
+                    </div>
+                }
+            </div>
+
+            <div class="mini-board">
+                <span class="mini-label">Dusenler</span>
+                @foreach (var stock in Model.TopLosers)
+                {
+                    <div class="mini-stock-row">
+                        <div>
+                            <strong>@stock.Code</strong>
+                            <span>@stock.Name</span>
+                        </div>
+                        <div class="trend-down">@stock.WeeklyChange.ToString("N2")%</div>
+                    </div>
+                }
+            </div>
+        </aside>
+    </div>
+</section>
+
+<section class="contact-section" id="purpose">
+    <div class="container app-shell contact-card">
+        <div>
+            <span class="eyebrow">Uygulamanin amaci</span>
+            <h2>Bu proje, BIST 50 hisselerini analiz edip sanal karar mantigi kurman icin tasarlandi.</h2>
+            <p>Once listeden hisseyi bulursun, sonra detay ekrani ile secilen aralikta fiyat davranisini okursun. Buradaki mantik; gercek para kullanmadan hangi hissede nasil pozisyon alacagini gormek ve kendi stratejini olusturmaktir.</p>
+        </div>
+        <div class="contact-note">
+            <strong>Bu ekranda ne var?</strong>
+            <p>Canli liste, hisse detayi, coklu grafik araligi ve piyasa ozeti hazir. Giris veya kayit akisi olmadigi icin bu sayfada o butonlar da kaldirildi.</p>
+        </div>
+    </div>
+</section>

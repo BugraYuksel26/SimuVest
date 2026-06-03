@@ -1,0 +1,64 @@
+@model ProfileViewModel
+
+@{
+    ViewData["Title"] = "Profil";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Profil</span>
+                <h1>@Model.FullName hesabinin ayarlari</h1>
+                <p>Bu ekran hesap bilgilerini gunceller, mevcut rol ve portfoy durumunu ayni kartlar uzerinden toplar.</p>
+            </div>
+            <div class="summary-grid compact-grid">
+                <article class="summary-card">
+                    <span>Rol</span>
+                    <strong>@Model.Role</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Sanal bakiye</span>
+                    <strong>@Model.Balance.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Pozisyon</span>
+                    <strong>@Model.PortfolioCount</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Izleme</span>
+                    <strong>@Model.WatchlistCount</strong>
+                </article>
+            </div>
+        </div>
+
+        <section class="module-form-card narrow-shell">
+            <span class="mini-label">Bilgi guncelle</span>
+            <h2>Profil bilgileri</h2>
+            <form asp-action="Profile" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <input asp-for="UserId" type="hidden" />
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <label>
+                    <span>Ad soyad</span>
+                    <input asp-for="FullName" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>E-posta</span>
+                    <input asp-for="Email" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>Olusturma tarihi</span>
+                    <input value="@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")" disabled />
+                </label>
+                <button type="submit" class="btn btn-success">Kaydet</button>
+            </form>
+        </section>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

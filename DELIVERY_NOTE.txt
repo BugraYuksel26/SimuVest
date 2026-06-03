@@ -1,0 +1,8 @@
+SimuVest classroom teslim notu
+
+1. Proje kaynak kodu bu klasordedir.
+2. Uygulama ASP.NET Core MVC yapisindadir.
+3. Veritabani SQL Server Express uzerindedir.
+4. Canli hisse verileri Yahoo Finance servisinden cekilir.
+5. Video teslimi classroom tarafina ayrica yuklenmelidir.
+6. Baska bilgisayarda calistirma gerekiyorsa SQL Server baglantisi yeniden yapilandirilmalidir.

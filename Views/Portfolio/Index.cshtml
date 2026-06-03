@@ -1,0 +1,74 @@
+@model PortfolioPageViewModel
+
+@{
+    ViewData["Title"] = "Portfoy";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Portfoy</span>
+                <h1>@Model.UserName hesabinin acik pozisyonlari</h1>
+                <p>Her satir lot, ortalama maliyet, son fiyat, piyasa degeri ve anlik kar/zarari birlikte verir.</p>
+            </div>
+            <div class="summary-grid compact-grid">
+                <article class="summary-card">
+                    <span>Nakit</span>
+                    <strong>@Model.CashBalance.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Portfoy</span>
+                    <strong>@Model.PortfolioValue.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Toplam</span>
+                    <strong>@Model.TotalEquity.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>K/Z</span>
+                    <strong class="@(Model.ProfitLoss >= 0 ? "trend-up" : "trend-down")">@Model.ProfitLoss.ToString("N2") TL</strong>
+                </article>
+            </div>
+        </div>
+
+        <section class="module-card">
+            <div class="module-table-shell">
+                <table class="market-table">
+                    <thead>
+                        <tr>
+                            <th>Kod</th>
+                            <th>Sirket</th>
+                            <th>Lot</th>
+                            <th>Ort. maliyet</th>
+                            <th>Son fiyat</th>
+                            <th>Piyasa degeri</th>
+                            <th>K/Z</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Holdings.Count == 0)
+                        {
+                            <tr><td colspan="7">Portfoy bos. Hisse detay ekranindan ilk alimi yapabilirsin.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.Holdings)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                    <td>@item.Name</td>
+                                    <td>@item.Quantity</td>
+                                    <td>@item.AveragePrice.ToString("N2") TL</td>
+                                    <td>@item.LastPrice.ToString("N2") TL</td>
+                                    <td>@item.MarketValue.ToString("N2") TL</td>
+                                    <td class="@(item.ProfitLoss >= 0 ? "trend-up" : "trend-down")">@item.ProfitLoss.ToString("N2") TL (@item.ProfitLossRate.ToString("+0.00;-0.00;0.00")%)</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>

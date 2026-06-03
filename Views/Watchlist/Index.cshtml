@@ -1,0 +1,68 @@
+@model WatchlistPageViewModel
+
+@{
+    ViewData["Title"] = "Izleme Listesi";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Izleme listesi</span>
+                <h1>@Model.UserName icin takip edilen hisseler</h1>
+                <p>Liste; fiyat, degisim, hacim ve eklenme tarihini bir arada gosterir. Satirdan detay ekranina veya tek tikla listeden cikarma aksiyonuna gidilir.</p>
+            </div>
+            <div class="module-card">
+                <span class="mini-label">Toplam</span>
+                <strong>@Model.Count hisse</strong>
+                <p>Detay ekranindaki izlemeye ekle dugmesi bu tabloyu aninda gunceller.</p>
+            </div>
+        </div>
+
+        <section class="module-card">
+            <div class="module-table-shell">
+                <table class="market-table">
+                    <thead>
+                        <tr>
+                            <th>Kod</th>
+                            <th>Sirket</th>
+                            <th>Fiyat</th>
+                            <th>Haftalik</th>
+                            <th>Hacim</th>
+                            <th>Eklenme</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="7">Izleme listesi bos.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                    <td>@item.Name</td>
+                                    <td>@item.Price.ToString("N2") TL</td>
+                                    <td class="@(item.ChangeRate >= 0 ? "trend-up" : "trend-down")">@item.ChangeRate.ToString("+0.00;-0.00;0.00")%</td>
+                                    <td>@((item.Volume / 1000000m).ToString("N2")) Mn</td>
+                                    <td>@item.AddedAt.ToLocalTime().ToString("dd.MM.yyyy")</td>
+                                    <td>
+                                        <form asp-action="Toggle" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="code" value="@item.Code" />
+                                            <input type="hidden" name="returnUrl" value="/Watchlist" />
+                                            <button type="submit" class="btn btn-outline-light btn-sm">Cikar</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>

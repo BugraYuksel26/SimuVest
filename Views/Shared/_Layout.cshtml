@@ -1,0 +1,109 @@
+﻿@using Microsoft.AspNetCore.Http
+@using Microsoft.EntityFrameworkCore
+@using SimuVest.Infrastructure
+@inject SimuVest.Data.AppDbContext DbContext
+
+@{
+    var currentUserId = Context.Session.GetInt32(SessionUserContext.CurrentUserSessionKey);
+    var currentUser = currentUserId.HasValue
+        ? DbContext.Users.AsNoTracking().FirstOrDefault(user => user.KullaniciId == currentUserId.Value && user.AktifMi)
+        : null;
+    var statusMessage = TempData["StatusMessage"] as string;
+    var statusTone = TempData["StatusTone"] as string ?? "success";
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SimuVest</title>
+    <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SimuVest.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="app-header">
+        <nav class="navbar navbar-expand-lg app-navbar">
+            <div class="container app-shell">
+                <a class="navbar-brand brand-mark" asp-area="" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark__icon">SV</span>
+                    <span>
+                        <strong>SimuVest</strong>
+                        <small>Sanal portfoy ve piyasa akisi</small>
+                    </span>
+                </a>
+                <button class="navbar-toggler app-navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse" id="mainNav">
+                    <ul class="navbar-nav ms-auto app-nav-links">
+                        <li class="nav-item"><a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Stocks" asp-action="Index">Hisseler</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="MarketSummary" asp-action="Index">Piyasa Ozeti</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Dashboard" asp-action="Index">Panel</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Portfolio" asp-action="Index">Portfoy</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Transactions" asp-action="Index">Islemler</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Watchlist" asp-action="Index">Izleme</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Contact" asp-action="Index">Iletisim</a></li>
+                        @if (currentUser?.Rol == "Yonetici")
+                        {
+                            <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Admin</a></li>
+                        }
+                    </ul>
+                    <div class="app-nav-actions">
+                        @if (currentUser is null)
+                        {
+                            <a class="btn btn-outline-light btn-sm" asp-controller="Account" asp-action="Login">Giris</a>
+                            <a class="btn btn-success btn-sm" asp-controller="Account" asp-action="Register">Kayit Ol</a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-outline-light btn-sm app-nav-user" asp-controller="Account" asp-action="Profile">@currentUser.AdSoyad</a>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success btn-sm">Cikis</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="app-page">
+        @if (!string.IsNullOrWhiteSpace(statusMessage))
+        {
+            <div class="container app-shell flash-banner flash-banner--@statusTone">@statusMessage</div>
+        }
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="app-footer">
+        <div class="container app-shell footer-content">
+            <div>
+                <strong>SimuVest</strong>
+                <p>Sanal alim-satim, piyasa izleme ve portfoy akisini tek panelde birlestiren yatirim deneyimi.</p>
+            </div>
+            <div>
+                <span>Hizli Destek</span>
+                <p>WhatsApp: 05070666208</p>
+            </div>
+            <div>
+                <span>Veri Altyapisi</span>
+                <p>ASP.NET Core MVC, SQL Server Express, EF Core</p>
+            </div>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

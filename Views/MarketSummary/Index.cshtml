@@ -1,0 +1,86 @@
+@model MarketSummaryPageViewModel
+
+@{
+    ViewData["Title"] = "Piyasa Ozeti";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Piyasa ozeti</span>
+                <h1>BIST 50 icin kazananlar, zayiflar ve hacim liderleri</h1>
+                <p>@Model.GeneratedAt.ToString("dd MMMM yyyy HH:mm") itibariyla @Model.DataSourceLabel dusumu gosterilir. Her tablo ilgili hisse detayina baglanir.</p>
+            </div>
+            <div class="summary-grid compact-grid">
+                @foreach (var item in Model.Headlines)
+                {
+                    <article class="summary-card">
+                        <span>@item.Title</span>
+                        <strong>@item.Value</strong>
+                        <small>@item.Description</small>
+                    </article>
+                }
+            </div>
+        </div>
+
+        <div class="triple-grid">
+            <section class="module-card">
+                <span class="mini-label">Top artanlar</span>
+                <div class="module-table-shell compact-table-shell">
+                    <table class="market-table">
+                        <thead><tr><th>Kod</th><th>Fiyat</th><th>Degisim</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.TopGainers)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                    <td>@item.Price.ToString("N2") TL</td>
+                                    <td class="trend-up">@item.ChangeRate.ToString("+0.00;-0.00;0.00")%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="module-card">
+                <span class="mini-label">Top dusenler</span>
+                <div class="module-table-shell compact-table-shell">
+                    <table class="market-table">
+                        <thead><tr><th>Kod</th><th>Fiyat</th><th>Degisim</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.TopLosers)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                    <td>@item.Price.ToString("N2") TL</td>
+                                    <td class="trend-down">@item.ChangeRate.ToString("+0.00;-0.00;0.00")%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="module-card">
+                <span class="mini-label">Hacim liderleri</span>
+                <div class="module-table-shell compact-table-shell">
+                    <table class="market-table">
+                        <thead><tr><th>Kod</th><th>Hacim</th><th>Degisim</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in Model.HighestVolume)
+                            {
+                                <tr>
+                                    <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                    <td>@((item.Volume / 1000000m).ToString("N2")) Mn</td>
+                                    <td class="@(item.ChangeRate >= 0 ? "trend-up" : "trend-down")">@item.ChangeRate.ToString("+0.00;-0.00;0.00")%</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</section>

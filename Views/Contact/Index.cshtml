@@ -1,0 +1,64 @@
+@model ContactPageViewModel
+
+@{
+    ViewData["Title"] = "Iletisim";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Iletisim</span>
+                <h1>Destek, soru ve geri bildirim icin iki net kanal</h1>
+                <p>Formdan mesaj birakabilir veya dogrudan WhatsApp hattina gecerek hizli destek alabilirsin.</p>
+            </div>
+            <div class="support-grid">
+                <article class="module-card whatsapp-card">
+                    <span class="mini-label">WhatsApp destek</span>
+                    <strong>@Model.WhatsAppNumber</strong>
+                    <p>Tek tikla mesaj ac ve ekranla ilgili notunu ilet.</p>
+                    <a class="btn btn-success" href="https://wa.me/905070666208" target="_blank" rel="noreferrer">WhatsApp Ac</a>
+                </article>
+                <article class="module-card">
+                    <span class="mini-label">E-posta akis</span>
+                    <strong>Mesaj kaydi</strong>
+                    <p>Formdan birakilan mesajlar admin paneline kaydolur ve okundu durumu ile takip edilir.</p>
+                </article>
+            </div>
+        </div>
+
+        <section class="module-form-card narrow-shell">
+            <span class="mini-label">Mesaj gonder</span>
+            <h2>Iletisim formu</h2>
+            <form asp-action="Index" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <label>
+                    <span>Ad soyad</span>
+                    <input asp-for="AdSoyad" />
+                    <span asp-validation-for="AdSoyad" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>E-posta</span>
+                    <input asp-for="Email" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>Konu</span>
+                    <input asp-for="Konu" />
+                    <span asp-validation-for="Konu" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>Mesaj</span>
+                    <textarea asp-for="Mesaj" rows="6"></textarea>
+                    <span asp-validation-for="Mesaj" class="text-danger"></span>
+                </label>
+                <button type="submit" class="btn btn-success">Mesaji Kaydet</button>
+            </form>
+        </section>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

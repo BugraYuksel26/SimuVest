@@ -1,0 +1,43 @@
+@model RegisterViewModel
+
+@{
+    ViewData["Title"] = "Kayit Ol";
+}
+
+<section class="module-page">
+    <div class="container app-shell narrow-shell">
+        <section class="module-form-card">
+            <span class="eyebrow">Yeni hesap</span>
+            <h1>Portfoy takibine yeni profil ekle.</h1>
+            <p>Kayit sonrasi hesap dogrudan acilir ve 100.000 TL sanal bakiye ile baslar.</p>
+
+            <form asp-action="Register" method="post" class="form-stack">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                <label>
+                    <span>Ad soyad</span>
+                    <input asp-for="FullName" />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>E-posta</span>
+                    <input asp-for="Email" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </label>
+                <label>
+                    <span>Sifre</span>
+                    <input asp-for="Password" />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </label>
+                <div class="inline-actions">
+                    <button type="submit" class="btn btn-success">Hesap Ac</button>
+                    <a asp-action="Login" class="btn btn-outline-light">Mevcut hesaba gec</a>
+                </div>
+            </form>
+        </section>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

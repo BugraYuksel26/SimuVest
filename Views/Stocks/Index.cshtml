@@ -1,0 +1,73 @@
+@model StockListViewModel
+
+@{
+    ViewData["Title"] = "Hisseler";
+}
+
+<section class="stocks-page">
+    <div class="container app-shell">
+        <div class="stocks-hero">
+            <div>
+                <span class="eyebrow">BIST 50 listesi</span>
+                <h1>50 hisseyi tek bakista tara, karsilastir ve detaya in.</h1>
+                <p>Bu ekran; BIST 50 evrenini kod, fiyat, haftalik degisim ve hacim ile tek tabloda toplar. Her hisse karti kendi detay ekranina acilir ve secilen doneme gore fiyat akisi izlenebilir.</p>
+            </div>
+            <div class="stocks-status-card">
+                <span class="mini-label">Veri kaynagi</span>
+                <strong>@Model.DataSourceLabel</strong>
+                <p>@Model.Items.Count hisse, @Model.GeneratedAt.ToString("dd MMMM yyyy HH:mm") itibariyla listelendi.</p>
+            </div>
+        </div>
+
+        <form method="get" class="stocks-filter-bar">
+            <input type="text" name="q" value="@Model.Query" placeholder="Kod veya sirket adi ara" />
+            <button type="submit" class="btn btn-success">Ara</button>
+            <button type="button" class="btn btn-outline-dark" onclick="window.location='@Url.Action("Index", "Stocks")'">Temizle</button>
+        </form>
+
+        <div class="stocks-table-shell">
+            <table class="market-table stocks-table">
+                <thead>
+                    <tr>
+                        <th>Kod</th>
+                        <th>Sirket</th>
+                        <th>Fiyat</th>
+                        <th>Haftalik</th>
+                        <th>Hacim</th>
+                        <th>Not</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="6">Aramana uygun hisse bulunamadi. Kod ya da sirket adini farkli bir sekilde deneyebilirsin.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var stock in Model.Items)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Stocks" asp-action="Details" asp-route-id="@stock.Code" class="stock-row-link">
+                                        <strong>@stock.Code</strong>
+                                    </a>
+                                </td>
+                                <td>
+                                    <a asp-controller="Stocks" asp-action="Details" asp-route-id="@stock.Code" class="stock-row-link stock-row-link--muted">@stock.Name</a>
+                                </td>
+                                <td>@stock.Price.ToString("N2") TL</td>
+                                <td class="@(stock.WeeklyChange >= 0 ? "trend-up" : "trend-down")">
+                                    @(stock.WeeklyChange >= 0 ? "+" : string.Empty)@stock.WeeklyChange.ToString("N2")%
+                                </td>
+                                <td>@((stock.Volume / 1000000m).ToString("N2")) Mn</td>
+                                <td>@stock.Description</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>

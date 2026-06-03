@@ -1,0 +1,153 @@
+@model DashboardViewModel
+
+@{
+    ViewData["Title"] = "Panel";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Kullanici paneli</span>
+                <h1>@Model.UserName icin gunluk ozet</h1>
+                <p>Nakit durumunu, acik pozisyonlari, son islemleri ve izleme listesini ayni ekranda toplar.</p>
+            </div>
+            <div class="summary-grid compact-grid">
+                <article class="summary-card">
+                    <span>Nakit</span>
+                    <strong>@Model.CashBalance.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Portfoy</span>
+                    <strong>@Model.PortfolioValue.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Toplam varlik</span>
+                    <strong>@Model.TotalEquity.ToString("N2") TL</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Kar/zarar</span>
+                    <strong class="@(Model.ProfitLoss >= 0 ? "trend-up" : "trend-down")">@Model.ProfitLoss.ToString("N2") TL</strong>
+                </article>
+            </div>
+        </div>
+
+        <div class="module-grid dashboard-grid">
+            <section class="module-card">
+                <div class="card-heading-row">
+                    <div>
+                        <span class="mini-label">Pozisyonlar</span>
+                        <h2>En buyuk hisseler</h2>
+                    </div>
+                    <a asp-controller="Portfolio" asp-action="Index" class="btn btn-outline-light btn-sm">Tumunu Gor</a>
+                </div>
+                <div class="module-table-shell">
+                    <table class="market-table">
+                        <thead>
+                            <tr>
+                                <th>Kod</th>
+                                <th>Lot</th>
+                                <th>Son fiyat</th>
+                                <th>Pozisyon</th>
+                                <th>K/Z</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.TopHoldings.Count == 0)
+                            {
+                                <tr><td colspan="5">Portfoyde kayitli pozisyon bulunmuyor.</td></tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in Model.TopHoldings)
+                                {
+                                    <tr>
+                                        <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                        <td>@item.Quantity</td>
+                                        <td>@item.LastPrice.ToString("N2") TL</td>
+                                        <td>@item.MarketValue.ToString("N2") TL</td>
+                                        <td class="@(item.ProfitLoss >= 0 ? "trend-up" : "trend-down")">@item.ProfitLoss.ToString("N2") TL</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="module-card stack-card">
+                <div>
+                    <span class="mini-label">Kisa yol</span>
+                    <h2>Izleme listesi</h2>
+                </div>
+                <div class="module-list">
+                    @if (Model.WatchlistPreview.Count == 0)
+                    {
+                        <p class="muted-copy">Izleme listesine eklenen hisse yok.</p>
+                    }
+                    else
+                    {
+                        @foreach (var item in Model.WatchlistPreview)
+                        {
+                            <a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="list-row">
+                                <div>
+                                    <strong>@item.Code</strong>
+                                    <span>@item.Name</span>
+                                </div>
+                                <div class="list-row__meta">
+                                    <strong>@item.Price.ToString("N2") TL</strong>
+                                    <span class="@(item.ChangeRate >= 0 ? "trend-up" : "trend-down")">@item.ChangeRate.ToString("+0.00;-0.00;0.00")%</span>
+                                </div>
+                            </a>
+                        }
+                    }
+                </div>
+                <a asp-controller="Watchlist" asp-action="Index" class="btn btn-outline-light">Izleme Sayfasi</a>
+            </section>
+        </div>
+
+        <section class="module-card">
+            <div class="card-heading-row">
+                <div>
+                    <span class="mini-label">Son hareketler</span>
+                    <h2>Islem gecmisi</h2>
+                </div>
+                <a asp-controller="Transactions" asp-action="Index" class="btn btn-outline-light btn-sm">Tum Islemler</a>
+            </div>
+            <div class="module-table-shell">
+                <table class="market-table">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Kod</th>
+                            <th>Tur</th>
+                            <th>Lot</th>
+                            <th>Fiyat</th>
+                            <th>Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.RecentTransactions.Count == 0)
+                        {
+                            <tr><td colspan="6">Kayitli islem bulunmuyor.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.RecentTransactions)
+                            {
+                                <tr>
+                                    <td>@item.OccurredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@item.Code</td>
+                                    <td class="@(item.Type == "Alis" ? "trend-up" : "trend-down")">@item.Type</td>
+                                    <td>@item.Quantity</td>
+                                    <td>@item.Price.ToString("N2") TL</td>
+                                    <td>@item.Total.ToString("N2") TL</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>

@@ -1,0 +1,15 @@
+SimuVest video akisi
+
+1. Projenin adini ve amacini soyle
+2. Ana sayfayi goster
+3. Giris ekranini ac ve hesaba gir
+4. Hisseler sayfasini goster
+5. Bir hisse detayina gir ve grafik alani anlat
+6. Alim veya satis islemi yap
+7. Portfoy sayfasinda sonucu goster
+8. Islemler gecmisini goster
+9. Izleme listesi ekrani goster
+10. Iletisim sayfasini goster
+11. Admin paneline giris yapip yonetim ekranini goster
+12. Verilerin SQL Server'da tutuldugunu ve canli fiyatlarin Yahoo Finance'tan geldigini kisaca anlat
+13. Projenin tamamlandigini ve temel modullerin calistigini soyle

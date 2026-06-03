@@ -1,0 +1,64 @@
+@model TransactionsPageViewModel
+
+@{
+    ViewData["Title"] = "Islemler";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Islem gecmisi</span>
+                <h1>@Model.UserName hesabinin tum alim ve satislari</h1>
+                <p>Filtre ile yalnizca alim ya da satis islemlerini ayirabilir, her satirdan ilgili hisseye donebilirsin.</p>
+            </div>
+            <div class="module-card">
+                <span class="mini-label">Filtre</span>
+                <div class="inline-actions">
+                    <a asp-action="Index" class="btn @(string.IsNullOrWhiteSpace(Model.Filter) ? "btn-success" : "btn-outline-light")">Tum Islemler</a>
+                    <a asp-action="Index" asp-route-type="Alis" class="btn @(Model.Filter == "Alis" ? "btn-success" : "btn-outline-light")">Alis</a>
+                    <a asp-action="Index" asp-route-type="Satis" class="btn @(Model.Filter == "Satis" ? "btn-success" : "btn-outline-light")">Satis</a>
+                </div>
+            </div>
+        </div>
+
+        <section class="module-card">
+            <div class="module-table-shell">
+                <table class="market-table">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Kod</th>
+                            <th>Sirket</th>
+                            <th>Tur</th>
+                            <th>Lot</th>
+                            <th>Fiyat</th>
+                            <th>Tutar</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Items.Count == 0)
+                        {
+                            <tr><td colspan="7">Secilen filtre icin kayit bulunmuyor.</td></tr>
+                        }
+                        else
+                        {
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>@item.OccurredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td><a asp-controller="Stocks" asp-action="Details" asp-route-id="@item.Code" class="stock-row-link">@item.Code</a></td>
+                                    <td>@item.Name</td>
+                                    <td class="@(item.Type == "Alis" ? "trend-up" : "trend-down")">@item.Type</td>
+                                    <td>@item.Quantity</td>
+                                    <td>@item.Price.ToString("N2") TL</td>
+                                    <td>@item.Total.ToString("N2") TL</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</section>

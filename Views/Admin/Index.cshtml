@@ -1,0 +1,147 @@
+@model AdminDashboardViewModel
+
+@{
+    ViewData["Title"] = "Admin";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Yonetim paneli</span>
+                <h1>@Model.AdminName icin genel kontrol alani</h1>
+                <p>Kullanici durumlari, aktif hisseler ve iletisim mesajlari tek panel uzerinden guncellenir.</p>
+            </div>
+            <div class="summary-grid compact-grid">
+                <article class="summary-card">
+                    <span>Kullanicilar</span>
+                    <strong>@Model.TotalUsers</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Aktif hisse</span>
+                    <strong>@Model.ActiveStocks</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Okunmayan mesaj</span>
+                    <strong>@Model.UnreadMessages</strong>
+                </article>
+                <article class="summary-card">
+                    <span>Toplam sanal bakiye</span>
+                    <strong>@Model.TotalVirtualBalance.ToString("N0") TL</strong>
+                </article>
+            </div>
+        </div>
+
+        <div class="stack-layout">
+            <section class="module-card">
+                <div class="card-heading-row">
+                    <div>
+                        <span class="mini-label">Kullanicilar</span>
+                        <h2>Hesap durumu</h2>
+                    </div>
+                </div>
+                <div class="module-table-shell">
+                    <table class="market-table">
+                        <thead>
+                            <tr><th>Ad</th><th>E-posta</th><th>Rol</th><th>Bakiye</th><th>Durum</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Users)
+                            {
+                                <tr>
+                                    <td>@item.FullName</td>
+                                    <td>@item.Email</td>
+                                    <td>@item.Role</td>
+                                    <td>@item.Balance.ToString("N2") TL</td>
+                                    <td>@(item.IsActive ? "Aktif" : "Pasif")</td>
+                                    <td>
+                                        <form asp-action="ToggleUser" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.UserId" />
+                                            <button type="submit" class="btn btn-outline-light btn-sm">Durumu Degistir</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="module-card">
+                <div class="card-heading-row">
+                    <div>
+                        <span class="mini-label">Hisseler</span>
+                        <h2>Liste durumu</h2>
+                    </div>
+                </div>
+                <div class="module-table-shell">
+                    <table class="market-table">
+                        <thead>
+                            <tr><th>Kod</th><th>Sirket</th><th>Fiyat</th><th>Degisim</th><th>Durum</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Stocks)
+                            {
+                                <tr>
+                                    <td>@item.Code</td>
+                                    <td>@item.Name</td>
+                                    <td>@item.Price.ToString("N2") TL</td>
+                                    <td class="@(item.ChangeRate >= 0 ? "trend-up" : "trend-down")">@item.ChangeRate.ToString("+0.00;-0.00;0.00")%</td>
+                                    <td>@(item.IsActive ? "Aktif" : "Pasif")</td>
+                                    <td>
+                                        <form asp-action="ToggleStock" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.StockId" />
+                                            <button type="submit" class="btn btn-outline-light btn-sm">Durumu Degistir</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="module-card">
+                <div class="card-heading-row">
+                    <div>
+                        <span class="mini-label">Mesajlar</span>
+                        <h2>Iletisim kayitlari</h2>
+                    </div>
+                </div>
+                <div class="module-table-shell">
+                    <table class="market-table">
+                        <thead>
+                            <tr><th>Gonderen</th><th>Konu</th><th>Tarih</th><th>Durum</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Messages)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@item.FullName</strong>
+                                        <div class="muted-copy">@item.Email</div>
+                                    </td>
+                                    <td>
+                                        <strong>@item.Subject</strong>
+                                        <div class="muted-copy">@item.Message</div>
+                                    </td>
+                                    <td>@item.SentAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</td>
+                                    <td>@(item.IsRead ? "Okundu" : "Yeni")</td>
+                                    <td>
+                                        <form asp-action="ToggleMessage" method="post">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@item.MessageId" />
+                                            <button type="submit" class="btn btn-outline-light btn-sm">Durumu Degistir</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+</section>

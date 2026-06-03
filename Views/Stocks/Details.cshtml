@@ -1,0 +1,662 @@
+@using System.Text.Json
+@model StockDetailViewModel
+
+@{
+    ViewData["Title"] = $"{Model.Code} Detay";
+    var chartData = Model.Points.Select(point => new { label = point.Label, price = point.Price });
+    var simulationData = Model.Simulation.Points.Select(point => new { label = point.Label, price = point.Price, volume = point.Volume });
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var longTermToneClass = (Model.LongTermMetrics.FirstOrDefault()?.Tone ?? "neutral") switch
+    {
+        "positive" => "tone-positive",
+        "warning" => "tone-warning",
+        "negative" => "tone-negative",
+        _ => "tone-neutral"
+    };
+}
+
+<section class="stock-detail-page">
+    <div class="container app-shell">
+        <div class="stock-detail-topbar">
+            <a asp-controller="Stocks" asp-action="Index" class="btn btn-outline-light btn-sm">Listeye don</a>
+            <div class="stock-range-switch">
+                @foreach (var option in Model.RangeOptions)
+                {
+                    <a asp-controller="Stocks"
+                       asp-action="Details"
+                       asp-route-id="@Model.Code"
+                       asp-route-range="@option.Key"
+                       class="stock-range-chip @(option.IsSelected ? "is-active" : string.Empty)">@option.Key</a>
+                }
+            </div>
+        </div>
+
+        <div class="stock-detail-hero">
+            <div class="stock-detail-intro">
+                <span class="eyebrow">BIST 50 detay</span>
+                <div class="stock-symbol-row">
+                    <h1>@Model.Code</h1>
+                    <span>@Model.Name</span>
+                </div>
+                <p>@Model.Description</p>
+            </div>
+
+            <div class="stock-price-panel">
+                <span class="mini-label">@Model.DataSourceLabel</span>
+                <strong>@Model.CurrentPrice.ToString("N2") TL</strong>
+                <p class="@(Model.ChangeRate >= 0 ? "trend-up" : "trend-down")">
+                    @(Model.ChangeRate >= 0 ? "+" : string.Empty)@Model.ChangeRate.ToString("N2")% <span>@Model.SelectedRangeLabel</span>
+                </p>
+                <small>@Model.GeneratedAt.ToString("dd MMMM yyyy HH:mm") itibariyla guncellendi.</small>
+            </div>
+        </div>
+
+        <div class="stock-detail-grid">
+            <div class="stock-chart-card">
+                <div class="stock-chart-card__header">
+                    <div>
+                        <span class="mini-label">Fiyat grafigi</span>
+                        <h2>@Model.SelectedRangeLabel performansi</h2>
+                    </div>
+                    <div class="stock-chart-card__meta">
+                        <strong>@Model.Points.Count nokta</strong>
+                        <span>Donem boyunca kapanis akisi</span>
+                    </div>
+                </div>
+
+                @if (Model.Points.Count > 0)
+                {
+                    <div class="stock-chart-shell">
+                        <canvas id="stockPriceChart"></canvas>
+                    </div>
+                }
+                else
+                {
+                    <div class="stock-empty-chart">
+                        <strong>Grafik verisi alinamadi</strong>
+                        <p>Secilen donem icin veri donmedi. Baska bir aralik secip tekrar deneyin.</p>
+                    </div>
+                }
+            </div>
+
+            <aside class="stock-metrics-panel">
+                <div class="stock-metric-card">
+                    <span>Son fiyat</span>
+                    <strong>@Model.CurrentPrice.ToString("N2") TL</strong>
+                </div>
+                <div class="stock-metric-card">
+                    <span>Donemsel degisim</span>
+                    <strong class="@(Model.ChangeRate >= 0 ? "trend-up" : "trend-down")">@(Model.ChangeRate >= 0 ? "+" : string.Empty)@Model.ChangeRate.ToString("N2")%</strong>
+                </div>
+                <div class="stock-metric-card">
+                    <span>Donem zirvesi</span>
+                    <strong>@Model.PeriodHigh.ToString("N2") TL</strong>
+                </div>
+                <div class="stock-metric-card">
+                    <span>Donem dibi</span>
+                    <strong>@Model.PeriodLow.ToString("N2") TL</strong>
+                </div>
+                <div class="stock-metric-card">
+                    <span>Hacim</span>
+                    <strong>@((Model.Volume / 1000000m).ToString("N2")) Mn</strong>
+                </div>
+            </aside>
+        </div>
+
+        <div class="stock-action-grid">
+            <section class="stock-action-card">
+                <div class="stock-action-card__header">
+                    <div>
+                        <span class="mini-label">Gercek portfoy</span>
+                        <h2>@Model.CurrentUserName icin pozisyon</h2>
+                    </div>
+                    <form asp-controller="Watchlist" asp-action="Toggle" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="code" value="@Model.Code" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="btn @(Model.IsInWatchlist ? "btn-outline-light" : "btn-outline-success") btn-sm">
+                            @(Model.IsInWatchlist ? "Izlemeden Cikar" : "Izlemeye Ekle")
+                        </button>
+                    </form>
+                </div>
+
+                <div class="stock-action-metrics">
+                    <article class="stock-action-metric">
+                        <span>Nakit bakiye</span>
+                        <strong>@Model.CashBalance.ToString("N2") TL</strong>
+                    </article>
+                    <article class="stock-action-metric">
+                        <span>Acik lot</span>
+                        <strong>@Model.OwnedQuantity lot</strong>
+                    </article>
+                    <article class="stock-action-metric">
+                        <span>Ort. maliyet</span>
+                        <strong>@(Model.AverageCost > 0 ? $"{Model.AverageCost:N2} TL" : "-" )</strong>
+                    </article>
+                    <article class="stock-action-metric">
+                        <span>Pozisyon kar/zarar</span>
+                        <strong class="@(Model.PositionProfitLoss >= 0 ? "trend-up" : "trend-down")">@Model.PositionProfitLoss.ToString("N2") TL</strong>
+                    </article>
+                </div>
+
+                <div class="stock-action-links">
+                    <a asp-controller="Portfolio" asp-action="Index" class="btn btn-outline-light btn-sm">Portfoyu Ac</a>
+                    <a asp-controller="Transactions" asp-action="Index" class="btn btn-outline-light btn-sm">Islem Gecmisi</a>
+                </div>
+            </section>
+
+            <section class="stock-action-card">
+                <div class="stock-action-card__header">
+                    <div>
+                        <span class="mini-label">Alis ve satis</span>
+                        <h2>@Model.Code icin kayitli emir</h2>
+                    </div>
+                </div>
+
+                <div class="stock-trade-forms">
+                    <form asp-controller="Portfolio" asp-action="Buy" method="post" class="stock-trade-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="code" value="@Model.Code" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <label>
+                            <span>Alinacak lot</span>
+                            <input type="number" min="1" name="quantity" value="10" />
+                        </label>
+                        <button type="submit" class="btn btn-success">Alis Kaydet</button>
+                    </form>
+
+                    <form asp-controller="Portfolio" asp-action="Sell" method="post" class="stock-trade-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="code" value="@Model.Code" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <label>
+                            <span>Satilacak lot</span>
+                            <input type="number" min="1" name="quantity" value="10" />
+                        </label>
+                        <button type="submit" class="btn btn-danger">Satis Kaydet</button>
+                    </form>
+                </div>
+
+                <p class="stock-trade-footnote">Kayitli portfoy islemleri anlik fiyat baz alir. Detay ekranindan alim, satis ve izleme listesi yonetimi ayni akista ilerler.</p>
+            </section>
+        </div>
+
+        <section class="stock-intelligence-shell">
+            <div class="stock-intelligence-tabs">
+                <button type="button" class="stock-intelligence-tab is-active" data-panel="simulationPanel">Hizli Seans</button>
+                <button type="button" class="stock-intelligence-tab" data-panel="longTermPanel">Uzun Vade</button>
+            </div>
+
+            <div class="stock-intelligence-panel is-active" id="simulationPanel">
+                <div class="stock-simulation-layout">
+                    <div class="stock-simulation-card">
+                        <div class="stock-simulation-card__header">
+                            <div>
+                                <span class="mini-label">Hizli seans akisi</span>
+                                <h2>5 dakikalik hizlandirilmis piyasa akisi</h2>
+                            </div>
+                            <div class="stock-simulation-badge-group">
+                                <span>@Model.Simulation.TraderName</span>
+                                <span>@Model.Simulation.SessionLabel</span>
+                            </div>
+                        </div>
+
+                        @if (Model.Simulation.Points.Count > 0)
+                        {
+                            <div class="stock-simulation-chart-shell">
+                                <canvas id="simulationPriceChart"></canvas>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="stock-empty-chart">
+                                <strong>Simulasyon verisi hazirlanamadi</strong>
+                                <p>Bugunun akisindan yeterli nokta donmedi. Baska hisse veya farkli bir detay araligi deneyin.</p>
+                            </div>
+                        }
+                    </div>
+
+                    <aside class="stock-simulation-side">
+                        <div class="stock-simulation-side__summary">
+                            <div class="stock-simulation-metric">
+                                <span>Kalan bakiye</span>
+                                <strong id="simCashValue">@Model.Simulation.StartingBalance.ToString("N2") TL</strong>
+                            </div>
+                            <div class="stock-simulation-metric">
+                                <span>Acik pozisyon</span>
+                                <strong id="simPositionValue">0 lot</strong>
+                            </div>
+                            <div class="stock-simulation-metric">
+                                <span>Toplam deger</span>
+                                <strong id="simEquityValue">@Model.Simulation.StartingBalance.ToString("N2") TL</strong>
+                            </div>
+                            <div class="stock-simulation-metric">
+                                <span>Gerceklesen kar/zarar</span>
+                                <strong id="simRealizedValue">0,00 TL</strong>
+                            </div>
+                        </div>
+
+                        <div class="stock-simulation-controls">
+                            <div class="stock-simulation-controls__row">
+                                <button type="button" class="btn btn-success" id="simStartButton">Seansi Baslat</button>
+                                <button type="button" class="btn btn-outline-light" id="simPauseButton">Duraklat</button>
+                                <button type="button" class="btn btn-outline-dark" id="simResetButton">Sifirla</button>
+                            </div>
+
+                            <div class="stock-simulation-controls__meta">
+                                <div>
+                                    <span>Anlik fiyat</span>
+                                    <strong id="simCurrentPrice">@(Model.Simulation.Points.FirstOrDefault()?.Price.ToString("N2") ?? Model.CurrentPrice.ToString("N2")) TL</strong>
+                                </div>
+                                <div>
+                                    <span>Seans saati</span>
+                                    <strong id="simCurrentLabel">@(Model.Simulation.Points.FirstOrDefault()?.Label ?? "00:00")</strong>
+                                </div>
+                            </div>
+
+                            <label class="stock-simulation-quantity">
+                                <span>Lot miktari</span>
+                                <input type="number" id="simQuantityInput" min="1" value="10" />
+                            </label>
+
+                            <div class="stock-simulation-controls__row">
+                                <button type="button" class="btn btn-success" id="simBuyButton">Al</button>
+                                <button type="button" class="btn btn-danger" id="simSellButton">Sat</button>
+                            </div>
+
+                            <div class="stock-simulation-note" id="simStatusNote">
+                                Seans 10:00'da acilir ve 18:00'e kadar olan gun ici akis 5 dakikaya sikistirilir. 10:30 civari alis, 14:00 sonrasi satis gibi farkli islem senaryolari deneyebilirsin.
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+
+                <div class="stock-simulation-trades">
+                    <div class="stock-simulation-trades__header">
+                        <span class="mini-label">Islem gecmisi</span>
+                        <strong>Seans boyunca yaptigin alis ve satislar</strong>
+                    </div>
+
+                    <div class="stock-simulation-trades__table">
+                        <table class="market-table">
+                            <thead>
+                                <tr>
+                                    <th>Saat</th>
+                                    <th>Islem</th>
+                                    <th>Lot</th>
+                                    <th>Fiyat</th>
+                                    <th>Tutar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="simulationTradesBody">
+                                <tr>
+                                    <td colspan="5">Seans acildiginda yaptigin islemler burada akacak.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stock-intelligence-panel" id="longTermPanel">
+                <div class="stock-longterm-hero @longTermToneClass">
+                    <div>
+                        <span class="mini-label">KAP ozeti</span>
+                        <h2>@Model.LongTermHeadline</h2>
+                        <p>@Model.LongTermSummary</p>
+                    </div>
+                </div>
+
+                <div class="stock-longterm-grid">
+                    @foreach (var metric in Model.LongTermMetrics)
+                    {
+                        <article class="stock-longterm-card tone-@metric.Tone">
+                            <span>@metric.Label</span>
+                            <strong>@metric.Value</strong>
+                        </article>
+                    }
+                </div>
+
+                <div class="stock-longterm-summary">
+                    <div>
+                        <span class="mini-label">Analist yorumu</span>
+                        <h3>@Model.Name icin orta vade senaryosu</h3>
+                        <p>@Model.LongTermAnalystComment</p>
+                    </div>
+                    <div class="stock-longterm-checklist">
+                        <div class="stock-longterm-target tone-@longTermToneClass.Replace("tone-", string.Empty)">
+                            <span>Orta vade hedef fiyat</span>
+                            <strong>@Model.LongTermTargetPrice.ToString("N2") TL</strong>
+                            <small>%@Model.LongTermTargetReturn.ToString("N1") potansiyel</small>
+                        </div>
+                        <strong>Oneri</strong>
+                        <p class="stock-longterm-call">@Model.LongTermRecommendation</p>
+                        <strong>Takip basliklari</strong>
+                        <ul>
+                            @foreach (var item in Model.LongTermChecklist)
+                            {
+                                <li>@item</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+
+@section Scripts {
+    @if (Model.Points.Count > 0 || Model.Simulation.Points.Count > 0)
+    {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            (() => {
+                const points = @Html.Raw(JsonSerializer.Serialize(chartData));
+                const simulationPoints = @Html.Raw(JsonSerializer.Serialize(simulationData));
+                const positive = @(Model.ChangeRate >= 0 ? "true" : "false");
+                const createGradient = (context, rising) => {
+                    const gradient = context.createLinearGradient(0, 0, 0, 320);
+
+                    if (rising) {
+                        gradient.addColorStop(0, 'rgba(28, 208, 131, 0.32)');
+                        gradient.addColorStop(1, 'rgba(28, 208, 131, 0.03)');
+                    } else {
+                        gradient.addColorStop(0, 'rgba(255, 107, 107, 0.28)');
+                        gradient.addColorStop(1, 'rgba(255, 107, 107, 0.03)');
+                    }
+
+                    return gradient;
+                };
+
+                const stockCanvas = document.getElementById('stockPriceChart');
+                if (stockCanvas && points.length > 0) {
+                    const stockContext = stockCanvas.getContext('2d');
+                    const gradient = createGradient(stockContext, positive);
+
+                    new Chart(stockContext, {
+                        type: 'line',
+                        data: {
+                            labels: points.map(point => point.label),
+                            datasets: [{
+                                label: '@Model.Code',
+                                data: points.map(point => point.price),
+                                borderColor: positive ? '#1cd083' : '#ff6b6b',
+                                backgroundColor: gradient,
+                                fill: true,
+                                borderWidth: 2.5,
+                                pointRadius: 0,
+                                pointHoverRadius: 6,
+                                pointHitRadius: 24,
+                                tension: 0.28
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    displayColors: false,
+                                    backgroundColor: '#09111a',
+                                    borderColor: 'rgba(255, 255, 255, 0.12)',
+                                    borderWidth: 1,
+                                    padding: 12,
+                                    callbacks: {
+                                        title: context => `${context[0].dataset.label} • ${context[0].label}`,
+                                        label: context => `Fiyat: ${context.parsed.y.toFixed(2)} TL`
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: {
+                                        color: '#8ea1b4',
+                                        maxTicksLimit: 7
+                                    }
+                                },
+                                y: {
+                                    grid: { color: 'rgba(255, 255, 255, 0.08)' },
+                                    ticks: {
+                                        color: '#8ea1b4',
+                                        callback: value => `${value.toFixed(0)} TL`
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                const tabs = Array.from(document.querySelectorAll('.stock-intelligence-tab'));
+                const panels = Array.from(document.querySelectorAll('.stock-intelligence-panel'));
+
+                tabs.forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        tabs.forEach(button => button.classList.remove('is-active'));
+                        panels.forEach(panel => panel.classList.remove('is-active'));
+                        tab.classList.add('is-active');
+                        document.getElementById(tab.dataset.panel)?.classList.add('is-active');
+                    });
+                });
+
+                const simulationCanvas = document.getElementById('simulationPriceChart');
+                if (simulationCanvas && simulationPoints.length > 0) {
+                    const simulationContext = simulationCanvas.getContext('2d');
+                    const simulationGradient = createGradient(simulationContext, true);
+                    const initialPoint = simulationPoints[0];
+                    const state = {
+                        index: 0,
+                        cash: @Model.Simulation.StartingBalance.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        quantity: 0,
+                        averageCost: 0,
+                        realized: 0,
+                        trades: [],
+                        timer: null
+                    };
+
+                    const formatMoney = value => `${value.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
+                    const formatLot = value => `${value.toLocaleString('tr-TR')} lot`;
+                    const tradeBody = document.getElementById('simulationTradesBody');
+                    const cashValue = document.getElementById('simCashValue');
+                    const positionValue = document.getElementById('simPositionValue');
+                    const equityValue = document.getElementById('simEquityValue');
+                    const realizedValue = document.getElementById('simRealizedValue');
+                    const currentPriceValue = document.getElementById('simCurrentPrice');
+                    const currentLabelValue = document.getElementById('simCurrentLabel');
+                    const statusNote = document.getElementById('simStatusNote');
+                    const quantityInput = document.getElementById('simQuantityInput');
+
+                    const simulationChart = new Chart(simulationContext, {
+                        type: 'line',
+                        data: {
+                            labels: [initialPoint.label],
+                            datasets: [{
+                                label: '@Model.Code Session',
+                                data: [initialPoint.price],
+                                borderColor: '#f6bc52',
+                                backgroundColor: simulationGradient,
+                                fill: true,
+                                borderWidth: 2.2,
+                                pointRadius: 0,
+                                pointHoverRadius: 5,
+                                pointHitRadius: 18,
+                                tension: 0.22
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: {
+                                mode: 'index',
+                                intersect: false
+                            },
+                            plugins: {
+                                legend: { display: false },
+                                tooltip: {
+                                    displayColors: false,
+                                    callbacks: {
+                                        title: context => `Seans ${context[0].label}`,
+                                        label: context => `Fiyat: ${context.parsed.y.toFixed(2)} TL`
+                                    }
+                                }
+                            },
+                            scales: {
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { color: '#8ea1b4', maxTicksLimit: 8 }
+                                },
+                                y: {
+                                    grid: { color: 'rgba(255,255,255,0.08)' },
+                                    ticks: {
+                                        color: '#8ea1b4',
+                                        callback: value => `${value.toFixed(0)} TL`
+                                    }
+                                }
+                            }
+                        }
+                    });
+
+                    const getCurrentPoint = () => simulationPoints[Math.min(state.index, simulationPoints.length - 1)];
+
+                    const renderTrades = () => {
+                        if (state.trades.length === 0) {
+                            tradeBody.innerHTML = '<tr><td colspan="5">Seans acildiginda yaptigin islemler burada akacak.</td></tr>';
+                            return;
+                        }
+
+                        tradeBody.innerHTML = state.trades.map(trade => `
+                            <tr>
+                                <td>${trade.label}</td>
+                                <td>${trade.type}</td>
+                                <td>${trade.quantity}</td>
+                                <td>${trade.price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL</td>
+                                <td>${trade.total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL</td>
+                            </tr>`).join('');
+                    };
+
+                    const renderState = () => {
+                        const currentPoint = getCurrentPoint();
+                        const marketValue = state.quantity * currentPoint.price;
+                        const equity = state.cash + marketValue;
+
+                        cashValue.textContent = formatMoney(state.cash);
+                        positionValue.textContent = formatLot(state.quantity);
+                        equityValue.textContent = formatMoney(equity);
+                        realizedValue.textContent = formatMoney(state.realized);
+                        currentPriceValue.textContent = `${currentPoint.price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL`;
+                        currentLabelValue.textContent = currentPoint.label;
+                        renderTrades();
+                    };
+
+                    const advanceSimulation = () => {
+                        if (state.index >= simulationPoints.length - 1) {
+                            clearInterval(state.timer);
+                            state.timer = null;
+                            statusNote.textContent = 'Seans tamamlandi. Karar performansini ozetleyip videoda bir sonraki hisseye gecebilirsin.';
+                            return;
+                        }
+
+                        state.index += 1;
+                        simulationChart.data.labels = simulationPoints.slice(0, state.index + 1).map(point => point.label);
+                        simulationChart.data.datasets[0].data = simulationPoints.slice(0, state.index + 1).map(point => point.price);
+                        simulationChart.update('none');
+                        statusNote.textContent = `Seans akiyor. ${getCurrentPoint().label} aninda fiyat ${getCurrentPoint().price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL.`;
+                        renderState();
+                    };
+
+                    const executeTrade = type => {
+                        const quantity = parseInt(quantityInput.value, 10);
+                        if (!quantity || quantity < 1) {
+                            statusNote.textContent = 'Gecerli bir lot miktari gir.';
+                            return;
+                        }
+
+                        const currentPoint = getCurrentPoint();
+                        const total = quantity * currentPoint.price;
+
+                        if (type === 'AL') {
+                            if (state.cash < total) {
+                                statusNote.textContent = 'Yetersiz bakiye. Daha az lot ile tekrar dene.';
+                                return;
+                            }
+
+                            const totalCost = (state.averageCost * state.quantity) + total;
+                            state.quantity += quantity;
+                            state.cash -= total;
+                            state.averageCost = state.quantity > 0 ? totalCost / state.quantity : 0;
+                            statusNote.textContent = `${quantity} lot alindi. Ortalama maliyet ${state.averageCost.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL oldu.`;
+                        } else {
+                            if (state.quantity < quantity) {
+                                statusNote.textContent = 'Satmak istedigin lot kadar pozisyonun yok.';
+                                return;
+                            }
+
+                            state.quantity -= quantity;
+                            state.cash += total;
+                            state.realized += (currentPoint.price - state.averageCost) * quantity;
+                            if (state.quantity === 0) {
+                                state.averageCost = 0;
+                            }
+                            statusNote.textContent = `${quantity} lot satildi. Gerceklesen sonuc ${state.realized.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} TL.`;
+                        }
+
+                        state.trades.unshift({
+                            label: currentPoint.label,
+                            type,
+                            quantity,
+                            price: currentPoint.price,
+                            total
+                        });
+
+                        renderState();
+                    };
+
+                    document.getElementById('simStartButton')?.addEventListener('click', () => {
+                        if (state.timer) {
+                            return;
+                        }
+
+                        statusNote.textContent = 'Seans basladi. 10:00 - 18:00 borsa akisi hizlandirilmis bicimde ilerliyor.';
+                        state.timer = setInterval(advanceSimulation, @Model.Simulation.StepIntervalMs);
+                    });
+
+                    document.getElementById('simPauseButton')?.addEventListener('click', () => {
+                        if (state.timer) {
+                            clearInterval(state.timer);
+                            state.timer = null;
+                            statusNote.textContent = 'Seans duraklatildi. Su anki seviyeden yorum yapip sonra devam edebilirsin.';
+                        }
+                    });
+
+                    document.getElementById('simResetButton')?.addEventListener('click', () => {
+                        if (state.timer) {
+                            clearInterval(state.timer);
+                        }
+
+                        state.index = 0;
+                        state.cash = @Model.Simulation.StartingBalance.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        state.quantity = 0;
+                        state.averageCost = 0;
+                        state.realized = 0;
+                        state.trades = [];
+                        state.timer = null;
+                        simulationChart.data.labels = [simulationPoints[0].label];
+                        simulationChart.data.datasets[0].data = [simulationPoints[0].price];
+                        simulationChart.update('none');
+                        statusNote.textContent = 'Seans sifirlandi. Videoda bastan yeni bir al-sat hikayesi kurabilirsin.';
+                        renderState();
+                    });
+
+                    document.getElementById('simBuyButton')?.addEventListener('click', () => executeTrade('AL'));
+                    document.getElementById('simSellButton')?.addEventListener('click', () => executeTrade('SAT'));
+
+                    renderState();
+                }
+            })();
+        </script>
+    }
+}

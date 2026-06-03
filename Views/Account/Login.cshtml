@@ -1,0 +1,71 @@
+@model LoginViewModel
+
+@{
+    ViewData["Title"] = "Giris";
+}
+
+<section class="module-page">
+    <div class="container app-shell">
+        <div class="module-hero">
+            <div>
+                <span class="eyebrow">Hesap girisi</span>
+                <h1>Kayitli hesapla devam et veya hazir profillerden birini ac.</h1>
+                <p>Oturum acildiginda portfoy, islem gecmisi, izleme listesi ve admin paneli ayni kullanici akisi uzerinden calisir.</p>
+            </div>
+            <div class="module-card">
+                <span class="mini-label">Hazir bilgiler</span>
+                <strong>Hazir sifre: 123456</strong>
+                <p>Kullanici ve yonetici hesaplari hem form ile hem de hizli giris dugmesiyle acilabilir.</p>
+            </div>
+        </div>
+
+        <div class="module-grid">
+            <section class="module-form-card">
+                <span class="mini-label">Form girisi</span>
+                <h2>E-posta ile oturum ac</h2>
+                <form asp-action="Login" method="post" class="form-stack">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <label>
+                        <span>E-posta</span>
+                        <input asp-for="Email" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </label>
+                    <label>
+                        <span>Sifre</span>
+                        <input asp-for="Password" />
+                        <span asp-validation-for="Password" class="text-danger"></span>
+                    </label>
+                    <button type="submit" class="btn btn-success">Giris Yap</button>
+                </form>
+            </section>
+
+            <section class="module-card">
+                <span class="mini-label">Hizli giris</span>
+                <h2>Hazir hesaplar</h2>
+                <div class="quick-account-list">
+                    @foreach (var account in Model.QuickAccounts)
+                    {
+                        <article class="quick-account-item">
+                            <div>
+                                <strong>@account.FullName</strong>
+                                <p>@account.Email</p>
+                                <small>@account.Role • @account.Balance.ToString("N0") TL</small>
+                            </div>
+                            <form asp-action="QuickLogin" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@account.UserId" />
+                                <button type="submit" class="btn btn-outline-light btn-sm">Ac</button>
+                            </form>
+                        </article>
+                    }
+                </div>
+                <a asp-action="Register" class="btn btn-outline-success">Yeni hesap olustur</a>
+            </section>
+        </div>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
